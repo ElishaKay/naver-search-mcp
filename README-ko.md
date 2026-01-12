@@ -111,6 +111,18 @@ Smithery CLI를 통해 설치:
 npx -y @smithery/cli@latest install @isnow890/naver-search-mcp --client claude
 ```
 
+#### Smithery/Workers 번들 환경 노트
+
+Smithery(특히 Cloudflare Workers 기반 실행/검증 단계)에서는 `categories.json` 같은 JSON module import가 번들러의 Node 폴리필(`util` 등)로 이어져
+`Dynamic require of "util" is not supported` 같은 에러가 발생할 수 있습니다.
+
+이를 피하기 위해 카테고리 데이터는 `data/categories.json`을 **직접 import하지 않고**, TS 모듈 래퍼인 `data/categories.data.ts`를 통해 정적으로 로딩합니다.
+
+관련 파일:
+
+- `data/categories.data.ts`
+- `src/handlers/category.handlers.ts`
+
 ### 방법 3: 로컬 설치
 
 로컬 개발이나 커스텀 수정이 필요한 경우:

@@ -14,6 +14,6 @@
     "declaration": true,
     "noImplicitAny": false
   },
-  "include": ["./**/*.ts"],
+  "include": ["./**/*.ts", "./data/**/*.ts"],
   "exclude": ["node_modules", "dist"]
 }

@@ -711,7 +711,7 @@
       {
         "name": "datalab_shopping_by_age",
         "title": "Naver Shopping Trends by Age",
-        "description": "👶👦👨👴 Analyze shopping trends by age groups (10s, 20s, 30s, 40s, 50s, 60s+). Use find_category first. BUSINESS CASES: Age-targeted products, generational preferences, lifecycle marketing. EXAMPLE: '개발 도구는 어느 연령대가 많이 구매하나?' For current age trends, use get_current_korean_time to set proper analysis period. (연령별 쇼핑 트렌드 - 먼저 find_category 도구로 카테고리 코드를 찾고, 현재 연령 트렌드 분석시 get_current_korean_time으로 적절한 분석 기간 설정)",
+        "description": "👶👦👨👴 Analyze shopping trends by age groups (10s, 20s, 30s, 40s, 50s, 60s+). Use find_category first. BUSINESS CASES: Age-targeted products, generational preferences, lifecycle marketing. EXAMPLE: '개발 도구는 어느 연령대가 많이 구매하나?' Use 'today' keyword in date parameters for current date. (연령별 쇼핑 트렌드 - 먼저 find_category 도구로 카테고리 코드를 찾고, 현재 날짜는 'today' 키워드를 사용하세요)",
         "inputSchema": {
           "type": "object",
           "properties": {
@@ -770,7 +770,7 @@
       {
         "name": "datalab_shopping_keywords",
         "title": "Naver Shopping Keyword Comparison",
-        "description": "🔍 Compare specific keywords within a shopping category. Use find_category first. BUSINESS CASES: Product keyword optimization, competitor analysis, search trend identification. EXAMPLE: Within '패션' category, compare '원피스' vs '자켓' vs '드레스' trends. For current keyword trends, use get_current_korean_time to set proper analysis period. (카테고리 내 키워드 비교 - 먼저 find_category 도구로 카테고리 코드를 찾고, 현재 키워드 트렌드 분석시 get_current_korean_time으로 적절한 분석 기간 설정)",
+        "description": "🔍 Compare specific keywords within a shopping category. Use find_category first. BUSINESS CASES: Product keyword optimization, competitor analysis, search trend identification. EXAMPLE: Within '패션' category, compare '원피스' vs '자켓' vs '드레스' trends. Use 'today' keyword in date parameters for current date. (카테고리 내 키워드 비교 - 먼저 find_category 도구로 카테고리 코드를 찾고, 현재 날짜는 'today' 키워드를 사용하세요)",
         "inputSchema": {
           "type": "object",
           "properties": {
@@ -1073,7 +1073,7 @@
     ]
   },
   "source": {
-    "commit": "f8b35dd9a7364b374f67b34a41e4b98a10c6bdd2",
+    "commit": "ee56d644c6e18100726bf9e63209bd3f33345f70",
     "branch": "feature/smithery"
   }
 }

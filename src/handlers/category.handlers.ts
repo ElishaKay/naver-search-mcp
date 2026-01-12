@@ -1,5 +1,6 @@
-// JSON 데이터를 정적으로 임포트 - Cloudflare Workers 호환
-import categoriesData from '../../data/categories.json' with { type: 'json' };
+// categories.json은 Smithery/Cloudflare Workers 번들 환경에서 JSON import가
+// 노드 폴리필(util 등)로 이어질 수 있어, TS 모듈로 변환해 정적으로 가져옵니다.
+import { categoriesData } from '../../data/categories.data.js';
 
 // 메모리 누수 방지를 위한 지연 로딩 캐시
 let categoriesCache: any[] | null = null;
