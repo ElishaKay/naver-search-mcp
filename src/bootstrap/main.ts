@@ -172,6 +172,17 @@ export async function main(): Promise<void> {
  * ```
  */
 function runMainIfNeeded(): void {
+  const isSmitheryBuildOrScan =
+    (typeof process !== "undefined" &&
+      (process.env.SMITHERY ||
+        process.env.SMITHERY_SCAN ||
+        process.env.SMITHERY_BUILD)) ||
+    (globalThis as any)?.SMITHERY === true;
+
+  if (isSmitheryBuildOrScan) {
+    return;
+  }
+
   // Check if running as main module - simplified for Smithery compatibility
   const isMainModule =
     process.argv[1].endsWith("index.js") ||

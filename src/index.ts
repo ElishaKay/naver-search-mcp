@@ -21,10 +21,19 @@ export { resetServerInstance } from "./server/instance-manager.js";
 export { default } from "./server/server.js";
 
 // CLI entry point - bootstrap main when executed directly (conditional for Smithery compatibility)
+const isSmitheryBuildOrScan =
+  // Smithery가 번들/스캔 시 주입하는 환경 값이 있으면 무조건 auto-run 방지
+  (typeof process !== "undefined" &&
+    (process.env.SMITHERY ||
+      process.env.SMITHERY_SCAN ||
+      process.env.SMITHERY_BUILD)) ||
+  (globalThis as any)?.SMITHERY === true;
+
 const isMainModule =
-  process.argv[1]?.endsWith("index.js") ||
-  process.argv[1]?.includes("naver-search-mcp") ||
-  process.argv.some((arg) => arg.includes("naver-search-mcp"));
+  !isSmitheryBuildOrScan &&
+  (process.argv[1]?.endsWith("index.js") ||
+    process.argv[1]?.includes("naver-search-mcp") ||
+    process.argv.some((arg) => arg.includes("naver-search-mcp")));
 
 if (isMainModule) {
   import("./bootstrap/main.js").catch((error) => {

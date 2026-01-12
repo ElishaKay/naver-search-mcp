@@ -1,22 +1,75 @@
-// categories.json은 Smithery/Cloudflare Workers 번들 환경에서 JSON import가
-// 노드 폴리필(util 등)로 이어질 수 있어, TS 모듈로 변환해 정적으로 가져옵니다.
-import { categoriesData } from "../../data/categories.data.js";
+// Smithery/Cloudflare Workers 번들 환경에서는 JSON module import가 Node 폴리필(util 등)로
+// 이어질 수 있어, 카테고리 데이터는 원격(JSON)에서 fetch로 가져옵니다.
+// 기본 URL은 공개 Supabase Storage이며, 필요하면 ENV로 오버라이드할 수 있습니다.
+
+const DEFAULT_CATEGORIES_URL =
+  "https://zinaxvohukeylegzjayh.supabase.co/storage/v1/object/public/naver-search-mcp/categories.json";
+
+function getCategoriesUrl(): string {
+  // Smithery/Node/Workers 모두에서 접근 가능한 env 형태로 최대한 커버
+  const envUrl =
+    // Node
+    (typeof process !== "undefined" && process?.env?.CATEGORIES_URL) ||
+    // Workers-style
+    (globalThis as any)?.CATEGORIES_URL;
+
+  return (typeof envUrl === "string" && envUrl.trim().length > 0
+    ? envUrl.trim()
+    : DEFAULT_CATEGORIES_URL);
+}
 
 // 메모리 누수 방지를 위한 지연 로딩 캐시
 let categoriesCache: any[] | null = null;
+let categoriesCachePromise: Promise<any[]> | null = null;
 
 /**
  * 카테고리 데이터를 반환 (캐시된 데이터 사용)
  */
-function getCategoriesData(): any[] {
-  // 캐시된 데이터가 있으면 반환 (메모리 효율성)
-  if (categoriesCache !== null) {
-    return categoriesCache;
-  }
+async function getCategoriesData(): Promise<any[]> {
+  if (categoriesCache !== null) return categoriesCache;
+  if (categoriesCachePromise) return categoriesCachePromise;
 
-  // 정적으로 임포트된 데이터 사용
-  categoriesCache = categoriesData as any[];
-  return categoriesCache;
+  const url = getCategoriesUrl();
+
+  categoriesCachePromise = (async () => {
+    // fetch timeout (Workers/Node 공통)
+    const controller = new AbortController();
+    const timeoutMs = 10_000;
+    const t = setTimeout(() => controller.abort(), timeoutMs);
+
+    try {
+      const res = await fetch(url, {
+        signal: controller.signal,
+        headers: {
+          "accept": "application/json",
+          // 일부 CDN에서 캐시를 활용하되, 너무 오래된 값이 필요하면 이 헤더 조정 가능
+          "cache-control": "max-age=3600",
+        },
+      });
+
+      if (!res.ok) {
+        throw new Error(`Failed to fetch categories.json: ${res.status} ${res.statusText}`);
+      }
+
+      const data = (await res.json()) as unknown;
+      if (!Array.isArray(data)) {
+        throw new Error(`Invalid categories.json format: expected array`);
+      }
+
+      categoriesCache = data;
+      return categoriesCache;
+    } catch (err: any) {
+      // 다음 호출에서 재시도 가능하게 promise 캐시만 제거
+      categoriesCachePromise = null;
+      throw new Error(
+        `카테고리 데이터 로딩 실패: ${err?.message ?? String(err)} (url=${url})`
+      );
+    } finally {
+      clearTimeout(t);
+    }
+  })();
+
+  return categoriesCachePromise;
 }
 
 /**
@@ -24,6 +77,7 @@ function getCategoriesData(): any[] {
  */
 export function clearCategoriesCache(): void {
   categoriesCache = null;
+  categoriesCachePromise = null;
 }
 
 // Category data structure
@@ -40,8 +94,8 @@ interface CategoryData {
  */
 async function loadCategoryData(): Promise<CategoryData[]> {
   // 지연 로딩된 캐시 데이터 사용
-  const data = getCategoriesData();
-  console.error(`Loaded ${data.length} categories from bundled JSON data`);
+  const data = await getCategoriesData();
+  console.error(`Loaded ${data.length} categories from remote JSON data`);
   return data as CategoryData[];
 }
 
