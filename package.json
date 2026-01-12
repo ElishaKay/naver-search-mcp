@@ -11,6 +11,7 @@
   "scripts": {
     "prebuild": "npx shx rm -rf dist",
     "build": "tsc && shx cp -r data dist/",
+    "build:smithery": "npm run build && npx @smithery/cli build",
     "prepare": "npm run build",
     "watch": "tsc --watch",
     "start": "node dist/src/index.js"

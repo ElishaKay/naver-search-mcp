@@ -1,11 +1,11 @@
-// Import JSON data - bundle-safe approach
+// JSON 데이터 가져오기 - 번들 안전한 접근 방식
 import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 
 // 메모리 누수 방지를 위한 지연 로딩 캐시
 let categoriesCache: any[] | null = null;
 
-// Load categories data with fallback paths for different environments
+// 다양한 환경을 위한 폴백 경로로 카테고리 데이터 로드
 function getCategoriesData(): any[] {
   // 캐시된 데이터가 있으면 반환 (메모리 효율성)
   if (categoriesCache !== null) {
@@ -13,14 +13,14 @@ function getCategoriesData(): any[] {
   }
 
   try {
-    // Try bundled data path first (dist/data)
+    // 먼저 번들된 데이터 경로 시도 (dist/data)
     const bundledPath = join(process.cwd(), 'dist', 'data', 'categories.json');
     if (existsSync(bundledPath)) {
       categoriesCache = JSON.parse(readFileSync(bundledPath, 'utf8') as string);
       return categoriesCache!;
     }
 
-    // Fallback to source data path
+    // 소스 데이터 경로로 폴백
     const sourcePath = join(process.cwd(), 'data', 'categories.json');
     if (existsSync(sourcePath)) {
       categoriesCache = JSON.parse(readFileSync(sourcePath, 'utf8') as string);
@@ -51,7 +51,7 @@ interface CategoryData {
 }
 
 /**
- * Load category data from bundled JSON file
+ * 번들된 JSON 파일에서 카테고리 데이터 로드
  */
 async function loadCategoryData(): Promise<CategoryData[]> {
   // 지연 로딩된 캐시 데이터 사용
@@ -61,7 +61,7 @@ async function loadCategoryData(): Promise<CategoryData[]> {
 }
 
 /**
- * Smart category search with fuzzy matching and ranking
+ * 퍼지 매칭과 랭킹을 포함한 스마트 카테고리 검색
  */
 async function smartCategorySearch(query: string, maxResults: number = 10): Promise<Array<CategoryData & { score: number, matchType: string }>> {
   const categories = await loadCategoryData();
@@ -146,7 +146,7 @@ async function smartCategorySearch(query: string, maxResults: number = 10): Prom
 }
 
 /**
- * Calculate similarity between two strings (simple implementation)
+ * 두 문자열 간의 유사도 계산 (간단한 구현)
  */
 function calculateSimilarity(str1: string, str2: string): number {
   const longer = str1.length > str2.length ? str1 : str2;
@@ -159,7 +159,7 @@ function calculateSimilarity(str1: string, str2: string): number {
 }
 
 /**
- * Calculate Levenshtein distance between two strings
+ * 두 문자열 간의 Levenshtein 거리 계산
  */
 function levenshteinDistance(str1: string, str2: string): number {
   const matrix = Array(str2.length + 1).fill(null).map(() => Array(str1.length + 1).fill(null));

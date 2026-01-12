@@ -1,4 +1,4 @@
-import { NaverApiCoreClient } from "./naver-api-core.client.js";
+import axios, { AxiosInstance, AxiosRequestConfig } from "axios";
 import {
   NaverSearchType,
   NaverSearchConfig,
@@ -25,11 +25,19 @@ import {
  * NaverSearchClient - 네이버 API 서비스를 위한 싱글톤 클라이언트
  * 검색, 데이터랩 API 요청 처리
  */
-export class NaverSearchClient extends NaverApiCoreClient {
+export class NaverSearchClient {
   private static instance: NaverSearchClient | null = null;
 
+  private searchBaseUrl = "https://openapi.naver.com/v1/search";
+  private datalabBaseUrl = "https://openapi.naver.com/v1/datalab";
+  private config: NaverSearchConfig | null = null;
+  private axiosInstance: AxiosInstance;
+
   private constructor() {
-    super();
+    this.axiosInstance = axios.create({
+      timeout: 30000, // 30초 타임아웃
+      maxRedirects: 3,
+    });
   }
 
   /**
@@ -55,10 +63,8 @@ export class NaverSearchClient extends NaverApiCoreClient {
   /**
    * 인스턴스 리소스 정리
    */
-  protected cleanup(): void {
-    this.config = null as any;
-    // HTTP 연결 정리는 부모 클래스에서 처리
-    super.cleanup();
+  private cleanup(): void {
+    this.config = null;
   }
 
   /**
@@ -66,6 +72,40 @@ export class NaverSearchClient extends NaverApiCoreClient {
    */
   initialize(config: NaverSearchConfig) {
     this.config = config;
+  }
+
+  private getHeaders(
+    contentType: string = "application/json"
+  ): AxiosRequestConfig {
+    if (!this.config) throw new Error("NaverSearchClient is not initialized.");
+    return {
+      headers: {
+        "X-Naver-Client-Id": this.config.clientId,
+        "X-Naver-Client-Secret": this.config.clientSecret,
+        "Content-Type": contentType,
+      },
+    };
+  }
+
+  private async get<T>(url: string, params: any): Promise<T> {
+    try {
+      const response = await this.axiosInstance.get<T>(url, {
+        params,
+        ...this.getHeaders(),
+      });
+      return response.data;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  private async post<T>(url: string, data: any): Promise<T> {
+    try {
+      const response = await this.axiosInstance.post<T>(url, data, this.getHeaders());
+      return response.data;
+    } catch (error) {
+      throw error;
+    }
   }
 
   /**
