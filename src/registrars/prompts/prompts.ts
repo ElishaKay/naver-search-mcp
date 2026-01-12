@@ -92,7 +92,7 @@ Choose the appropriate analysis tool:
 - **datalab_shopping_keywords**: Keyword comparison within category
 
 ## Step 3: Set Date Range
-- Use get_current_korean_time for current date
+- Use 'today' keyword in date parameters for current date
 - Recommended periods: 1 month, 3 months, 6 months, 1 year
 - Time units: 'date' (daily), 'week' (weekly), 'month' (monthly)
 

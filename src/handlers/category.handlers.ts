@@ -1,37 +1,21 @@
-// JSON 데이터 가져오기 - 번들 안전한 접근 방식
-import { existsSync, readFileSync } from 'fs';
-import { join } from 'path';
+// JSON 데이터를 정적으로 임포트 - Cloudflare Workers 호환
+import categoriesData from '../../data/categories.json' with { type: 'json' };
 
 // 메모리 누수 방지를 위한 지연 로딩 캐시
 let categoriesCache: any[] | null = null;
 
-// 다양한 환경을 위한 폴백 경로로 카테고리 데이터 로드
+/**
+ * 카테고리 데이터를 반환 (캐시된 데이터 사용)
+ */
 function getCategoriesData(): any[] {
   // 캐시된 데이터가 있으면 반환 (메모리 효율성)
   if (categoriesCache !== null) {
     return categoriesCache;
   }
 
-  try {
-    // 먼저 번들된 데이터 경로 시도 (dist/data)
-    const bundledPath = join(process.cwd(), 'dist', 'data', 'categories.json');
-    if (existsSync(bundledPath)) {
-      categoriesCache = JSON.parse(readFileSync(bundledPath, 'utf8') as string);
-      return categoriesCache!;
-    }
-
-    // 소스 데이터 경로로 폴백
-    const sourcePath = join(process.cwd(), 'data', 'categories.json');
-    if (existsSync(sourcePath)) {
-      categoriesCache = JSON.parse(readFileSync(sourcePath, 'utf8') as string);
-      return categoriesCache!;
-    }
-
-    throw new Error('카테고리 데이터 파일을 찾을 수 없습니다');
-  } catch (error) {
-    console.error('카테고리 데이터 로딩 실패:', error);
-    return [];
-  }
+  // 정적으로 임포트된 데이터 사용
+  categoriesCache = categoriesData as any[];
+  return categoriesCache;
 }
 
 /**
@@ -51,7 +35,7 @@ interface CategoryData {
 }
 
 /**
- * 번들된 JSON 파일에서 카테고리 데이터 로드
+ * 번들된 JSON 데이터에서 카테고리 데이터 로드
  */
 async function loadCategoryData(): Promise<CategoryData[]> {
   // 지연 로딩된 캐시 데이터 사용
@@ -67,11 +51,11 @@ async function smartCategorySearch(query: string, maxResults: number = 10): Prom
   const categories = await loadCategoryData();
   const searchQuery = query.toLowerCase().trim();
   const results: Array<CategoryData & { score: number, matchType: string }> = [];
-  
+
   for (const category of categories) {
     let bestScore = 0;
     let bestMatchType = '';
-    
+
     // Check all levels for matches
     const levels = [
       { value: category.level1, name: '대분류' },
@@ -79,21 +63,21 @@ async function smartCategorySearch(query: string, maxResults: number = 10): Prom
       { value: category.level3, name: '소분류' },
       { value: category.level4, name: '세분류' }
     ];
-    
+
     for (const level of levels) {
       if (!level.value) continue;
-      
+
       const levelText = level.value.toLowerCase();
       let score = 0;
       let matchType = '';
-      
+
       // Level-based bonus (대분류 우선)
       let levelBonus = 0;
       if (level.name === '대분류') levelBonus = 50;
       else if (level.name === '중분류') levelBonus = 30;
       else if (level.name === '소분류') levelBonus = 20;
       else if (level.name === '세분류') levelBonus = 10;
-      
+
       // Exact match (highest priority)
       if (levelText === searchQuery) {
         score = 100 + levelBonus;
@@ -117,13 +101,13 @@ async function smartCategorySearch(query: string, maxResults: number = 10): Prom
           matchType = `유사일치(${level.name})`;
         }
       }
-      
+
       if (score > bestScore) {
         bestScore = score;
         bestMatchType = matchType;
       }
     }
-    
+
     if (bestScore > 0) {
       results.push({
         ...category,
@@ -132,7 +116,7 @@ async function smartCategorySearch(query: string, maxResults: number = 10): Prom
       });
     }
   }
-  
+
   // Sort by score (descending), then by category code (ascending for 대분류 priority)
   return results
     .sort((a, b) => {
@@ -151,9 +135,9 @@ async function smartCategorySearch(query: string, maxResults: number = 10): Prom
 function calculateSimilarity(str1: string, str2: string): number {
   const longer = str1.length > str2.length ? str1 : str2;
   const shorter = str1.length > str2.length ? str2 : str1;
-  
+
   if (longer.length === 0) return 1.0;
-  
+
   const editDistance = levenshteinDistance(longer, shorter);
   return (longer.length - editDistance) / longer.length;
 }
@@ -163,10 +147,10 @@ function calculateSimilarity(str1: string, str2: string): number {
  */
 function levenshteinDistance(str1: string, str2: string): number {
   const matrix = Array(str2.length + 1).fill(null).map(() => Array(str1.length + 1).fill(null));
-  
+
   for (let i = 0; i <= str1.length; i++) matrix[0][i] = i;
   for (let j = 0; j <= str2.length; j++) matrix[j][0] = j;
-  
+
   for (let j = 1; j <= str2.length; j++) {
     for (let i = 1; i <= str1.length; i++) {
       const substitutionCost = str1[i - 1] === str2[j - 1] ? 0 : 1;
@@ -177,7 +161,7 @@ function levenshteinDistance(str1: string, str2: string): number {
       );
     }
   }
-  
+
   return matrix[str2.length][str1.length];
 }
 
@@ -187,14 +171,14 @@ function levenshteinDistance(str1: string, str2: string): number {
 export const findCategoryHandler = async ({ query, max_results = 10 }: any) => {
   try {
     const results = await smartCategorySearch(query, max_results);
-    
+
     if (results.length === 0) {
       return {
         message: `"${query}"와 관련된 카테고리를 찾을 수 없습니다. 다른 검색어를 시도해보세요.`,
         suggestions: ["패션", "화장품", "가구", "스마트폰", "가전제품", "스포츠", "도서", "자동차", "식품", "뷰티"]
       };
     }
-    
+
     const responseData: any = {
       message: `"${query}" 검색 결과 (${results.length}개, 관련도순 정렬)`,
       total_found: results.length,
@@ -217,7 +201,7 @@ export const findCategoryHandler = async ({ query, max_results = 10 }: any) => {
         device_analysis: `datalab_shopping_device 도구로 디바이스별 쇼핑 패턴을 분석할 수 있습니다`
       }
     };
-    
+
     return responseData;
   } catch (error: any) {
     throw new Error(`카테고리 검색 중 오류 발생: ${error.message}`);
