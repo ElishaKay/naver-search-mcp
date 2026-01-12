@@ -1,6 +1,6 @@
 // categories.json은 Smithery/Cloudflare Workers 번들 환경에서 JSON import가
 // 노드 폴리필(util 등)로 이어질 수 있어, TS 모듈로 변환해 정적으로 가져옵니다.
-import { categoriesData } from '../../data/categories.data.js';
+import { categoriesData } from "../../data/categories.data.js";
 
 // 메모리 누수 방지를 위한 지연 로딩 캐시
 let categoriesCache: any[] | null = null;
@@ -48,21 +48,25 @@ async function loadCategoryData(): Promise<CategoryData[]> {
 /**
  * 퍼지 매칭과 랭킹을 포함한 스마트 카테고리 검색
  */
-async function smartCategorySearch(query: string, maxResults: number = 10): Promise<Array<CategoryData & { score: number, matchType: string }>> {
+async function smartCategorySearch(
+  query: string,
+  maxResults: number = 10
+): Promise<Array<CategoryData & { score: number; matchType: string }>> {
   const categories = await loadCategoryData();
   const searchQuery = query.toLowerCase().trim();
-  const results: Array<CategoryData & { score: number, matchType: string }> = [];
+  const results: Array<CategoryData & { score: number; matchType: string }> =
+    [];
 
   for (const category of categories) {
     let bestScore = 0;
-    let bestMatchType = '';
+    let bestMatchType = "";
 
     // Check all levels for matches
     const levels = [
-      { value: category.level1, name: '대분류' },
-      { value: category.level2, name: '중분류' },
-      { value: category.level3, name: '소분류' },
-      { value: category.level4, name: '세분류' }
+      { value: category.level1, name: "대분류" },
+      { value: category.level2, name: "중분류" },
+      { value: category.level3, name: "소분류" },
+      { value: category.level4, name: "세분류" },
     ];
 
     for (const level of levels) {
@@ -70,14 +74,14 @@ async function smartCategorySearch(query: string, maxResults: number = 10): Prom
 
       const levelText = level.value.toLowerCase();
       let score = 0;
-      let matchType = '';
+      let matchType = "";
 
       // Level-based bonus (대분류 우선)
       let levelBonus = 0;
-      if (level.name === '대분류') levelBonus = 50;
-      else if (level.name === '중분류') levelBonus = 30;
-      else if (level.name === '소분류') levelBonus = 20;
-      else if (level.name === '세분류') levelBonus = 10;
+      if (level.name === "대분류") levelBonus = 50;
+      else if (level.name === "중분류") levelBonus = 30;
+      else if (level.name === "소분류") levelBonus = 20;
+      else if (level.name === "세분류") levelBonus = 10;
 
       // Exact match (highest priority)
       if (levelText === searchQuery) {
@@ -113,7 +117,7 @@ async function smartCategorySearch(query: string, maxResults: number = 10): Prom
       results.push({
         ...category,
         score: bestScore,
-        matchType: bestMatchType
+        matchType: bestMatchType,
       });
     }
   }
@@ -147,7 +151,9 @@ function calculateSimilarity(str1: string, str2: string): number {
  * 두 문자열 간의 Levenshtein 거리 계산
  */
 function levenshteinDistance(str1: string, str2: string): number {
-  const matrix = Array(str2.length + 1).fill(null).map(() => Array(str1.length + 1).fill(null));
+  const matrix = Array(str2.length + 1)
+    .fill(null)
+    .map(() => Array(str1.length + 1).fill(null));
 
   for (let i = 0; i <= str1.length; i++) matrix[0][i] = i;
   for (let j = 0; j <= str2.length; j++) matrix[j][0] = j;
@@ -176,31 +182,44 @@ export const findCategoryHandler = async ({ query, max_results = 10 }: any) => {
     if (results.length === 0) {
       return {
         message: `"${query}"와 관련된 카테고리를 찾을 수 없습니다. 다른 검색어를 시도해보세요.`,
-        suggestions: ["패션", "화장품", "가구", "스마트폰", "가전제품", "스포츠", "도서", "자동차", "식품", "뷰티"]
+        suggestions: [
+          "패션",
+          "화장품",
+          "가구",
+          "스마트폰",
+          "가전제품",
+          "스포츠",
+          "도서",
+          "자동차",
+          "식품",
+          "뷰티",
+        ],
       };
     }
 
     const responseData: any = {
       message: `"${query}" 검색 결과 (${results.length}개, 관련도순 정렬)`,
       total_found: results.length,
-      categories: results.map(cat => ({
+      categories: results.map((cat) => ({
         code: cat.code,
-        category: [cat.level1, cat.level2, cat.level3, cat.level4].filter(Boolean).join(' > '),
+        category: [cat.level1, cat.level2, cat.level3, cat.level4]
+          .filter(Boolean)
+          .join(" > "),
         match_type: cat.matchType,
         score: cat.score,
         levels: {
-          대분류: cat.level1 || '',
-          중분류: cat.level2 || '',
-          소분류: cat.level3 || '',
-          세분류: cat.level4 || ''
-        }
+          대분류: cat.level1 || "",
+          중분류: cat.level2 || "",
+          소분류: cat.level3 || "",
+          세분류: cat.level4 || "",
+        },
       })),
       next_steps: {
         trend_analysis: `이제 datalab_shopping_category 도구로 각 카테고리의 트렌드 분석이 가능합니다`,
         age_analysis: `datalab_shopping_age 도구로 연령별 쇼핑 패턴을 분석할 수 있습니다`,
         gender_analysis: `datalab_shopping_gender 도구로 성별 쇼핑 패턴을 분석할 수 있습니다`,
-        device_analysis: `datalab_shopping_device 도구로 디바이스별 쇼핑 패턴을 분석할 수 있습니다`
-      }
+        device_analysis: `datalab_shopping_device 도구로 디바이스별 쇼핑 패턴을 분석할 수 있습니다`,
+      },
     };
 
     return responseData;
@@ -209,6 +228,7 @@ export const findCategoryHandler = async ({ query, max_results = 10 }: any) => {
   }
 };
 
-export const categoryToolHandlers: Record<string, (args: any) => Promise<any>> = {
-  find_category: findCategoryHandler,
-};
+export const categoryToolHandlers: Record<string, (args: any) => Promise<any>> =
+  {
+    find_category: findCategoryHandler,
+  };
