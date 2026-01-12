@@ -13,9 +13,9 @@ function getCategoriesUrl(): string {
     // Workers-style
     (globalThis as any)?.CATEGORIES_URL;
 
-  return (typeof envUrl === "string" && envUrl.trim().length > 0
+  return typeof envUrl === "string" && envUrl.trim().length > 0
     ? envUrl.trim()
-    : DEFAULT_CATEGORIES_URL);
+    : DEFAULT_CATEGORIES_URL;
 }
 
 // 메모리 누수 방지를 위한 지연 로딩 캐시
@@ -41,14 +41,16 @@ async function getCategoriesData(): Promise<any[]> {
       const res = await fetch(url, {
         signal: controller.signal,
         headers: {
-          "accept": "application/json",
+          accept: "application/json",
           // 일부 CDN에서 캐시를 활용하되, 너무 오래된 값이 필요하면 이 헤더 조정 가능
           "cache-control": "max-age=3600",
         },
       });
 
       if (!res.ok) {
-        throw new Error(`Failed to fetch categories.json: ${res.status} ${res.statusText}`);
+        throw new Error(
+          `Failed to fetch categories.json: ${res.status} ${res.statusText}`
+        );
       }
 
       const data = (await res.json()) as unknown;

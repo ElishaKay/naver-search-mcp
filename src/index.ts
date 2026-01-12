@@ -13,7 +13,10 @@
  */
 
 // Public API exports
-export { configSchema, type NaverSearchConfig } from "./server/config.schema.js";
+export {
+  configSchema,
+  type NaverSearchConfig,
+} from "./server/config.schema.js";
 export { createNaverSearchServer } from "./server/server.js";
 export { resetServerInstance } from "./server/instance-manager.js";
 
